@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OVA: Asistentes Virtuales en el Aprendizaje</title>
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons (CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configuración Tailwind personalizada (Igualando el ejemplo) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#164e63', // Cyan 900
+                            light: '#ffffff',
+                            accent: '#22d3ee', // Cyan 400
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ESTILOS CRÍTICOS ANTI-OVERRIDE (MOODLE PROOF) */
+        
+        #ova-root {
+            font-family: 'Inter', sans-serif !important;
+            line-height: 1.6 !important;
+            color: #1f2937 !important; /* gray-800 */
+            background-color: #f3f4f6 !important; /* gray-100 */
+        }
+        
+        #ova-root h1, #ova-root h2, #ova-root h3, #ova-root h4 {
+            line-height: 1.2 !important;
+            margin-bottom: 0.75rem !important;
+        }
+
+        #ova-root p {
+            margin-bottom: 1rem !important;
+        }
+
+        /* Scrollbar personalizado (Tema Cyan) */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #e5e7eb;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #155e75; /* Cyan 800 */
+            border-radius: 4px;
+        }
+
+        /* Animación del anillo del avatar (Cyan) */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(34, 211, 238, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+        }
+        .avatar-pulse.speaking {
+            animation: pulse-ring 2s infinite;
+        }
+
+        /* Ecualizador Visual Simulado */
+        .equalizer {
+            display: flex;
+            align-items: flex-end;
+            height: 24px;
+            gap: 3px;
+        }
+        .bar {
+            width: 4px;
+            background-color: #22d3ee; /* Cyan 400 */
+            height: 20%;
+            transition: height 0.1s ease;
+        }
+        .speaking .bar {
+            animation: bounce 0.5s infinite ease-in-out alternate;
+        }
+        .speaking .bar:nth-child(2) { animation-delay: 0.1s; }
+        .speaking .bar:nth-child(3) { animation-delay: 0.2s; }
+        .speaking .bar:nth-child(4) { animation-delay: 0.3s; }
+        .speaking .bar:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0% { height: 20%; }
+            100% { height: 100%; }
+        }
+
+        /* Mapa Conceptual Grid System */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: auto auto auto;
+            gap: 2rem;
+            position: relative;
+        }
+        .connector {
+            position: absolute;
+            background-color: #94a3b8;
+            z-index: 0;
+        }
+
+        /* Clases de utilidad forzadas (Tema Cyan) */
+        .force-bg-white { background-color: #ffffff !important; }
+        .force-bg-dark { background-color: #164e63 !important; color: #ffffff !important; } /* Cyan 900 */
+        .force-text-dark { color: #164e63 !important; }
+        
+        /* Navegación Activa (Cyan) */
+        .nav-link.active {
+            background-color: #0e7490 !important; /* cyan-700 */
+            color: #ffffff !important;
+            border-bottom: 2px solid #22d3ee;
+        }
+
+        /* Transiciones suaves */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="m-0 p-0 overflow-hidden">
+
+    <!-- Contenedor Raíz SPA -->
+    <div id="ova-root" class="flex flex-col h-screen w-full">
+
+        <!-- HEADER: Navegación Superior Horizontal (Cyan Theme) -->
+        <header class="force-bg-dark shadow-md z-30 shrink-0">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Logo / Título -->
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="w-8 h-8 rounded bg-cyan-500 flex items-center justify-center text-white">
+                            <i data-lucide="bot" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-white font-bold text-lg m-0 leading-tight">Asistentes Virtuales</h1>
+                            <span class="text-cyan-300 text-xs block">Retos y Oportunidades en EdTech</span>
+                        </div>
+                    </div>
+
+                    <!-- Menú Desktop Horizontal -->
+                    <nav class="hidden md:flex space-x-1 overflow-x-auto custom-scroll pb-1">
+                        <button onclick="router.navigate('inicio')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white transition-colors flex items-center gap-2">
+                            <i data-lucide="home" class="w-4 h-4"></i> Inicio
+                        </button>
+                        <button onclick="router.navigate('contexto')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white transition-colors flex items-center gap-2">
+                            <i data-lucide="book-open" class="w-4 h-4"></i> Contexto
+                        </button>
+                        <button onclick="router.navigate('mapa')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white transition-colors flex items-center gap-2">
+                            <i data-lucide="network" class="w-4 h-4"></i> Mapa
+                        </button>
+                        <button onclick="router.navigate('analisis')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white transition-colors flex items-center gap-2">
+                            <i data-lucide="scale" class="w-4 h-4"></i> Beneficios vs Desafíos
+                        </button>
+                        <button onclick="router.navigate('test')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white transition-colors flex items-center gap-2">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i> Evaluación
+                        </button>
+                        <button onclick="router.navigate('reflexion')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white transition-colors flex items-center gap-2">
+                            <i data-lucide="message-square" class="w-4 h-4"></i> Ética
+                        </button>
+                    </nav>
+
+                    <!-- Botón Menú Móvil -->
+                    <div class="md:hidden">
+                        <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="text-cyan-200 hover:text-white p-2">
+                            <i data-lucide="menu" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menú Móvil Desplegable -->
+            <div id="mobile-menu" class="hidden md:hidden bg-cyan-900 border-t border-cyan-800">
+                <div class="px-2 pt-2 pb-3 space-y-1">
+                    <button onclick="router.navigate('inicio'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white">Inicio</button>
+                    <button onclick="router.navigate('contexto'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white">Contexto</button>
+                    <button onclick="router.navigate('mapa'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white">Mapa</button>
+                    <button onclick="router.navigate('analisis'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white">Análisis</button>
+                    <button onclick="router.navigate('test'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white">Evaluación</button>
+                    <button onclick="router.navigate('reflexion'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-cyan-100 hover:bg-cyan-800 hover:text-white">Reflexión Ética</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- LAYOUT PRINCIPAL -->
+        <div class="flex-1 flex overflow-hidden">
+            
+            <!-- SIDEBAR: Panel del Asistente -->
+            <aside class="w-full md:w-72 bg-white border-r border-gray-200 flex flex-col shadow-lg z-20 hidden md:flex">
+                <div class="p-6 flex flex-col items-center bg-slate-50 border-b border-gray-200">
+                    <div class="relative mb-4">
+                        <div id="avatar-container" class="w-32 h-32 rounded-full border-4 border-cyan-500 overflow-hidden bg-white avatar-pulse shadow-md relative z-10">
+                            <img src="https://i.ibb.co/4ny1SVQ7/asistente.png" alt="Avatar Asistente" class="w-full h-full object-cover">
+                        </div>
+                        <div class="absolute bottom-0 right-0 bg-green-500 w-6 h-6 rounded-full border-2 border-white" title="En línea"></div>
+                    </div>
+                    <!-- Identidad Neutra -->
+                    <h2 class="force-text-dark font-bold text-xl">Asistente Virtual</h2>
+                    <p class="text-gray-500 text-sm mb-4">Guía IA</p>
+                    
+                    <!-- Panel de Control de Audio (Cyan Theme) -->
+                    <div class="w-full bg-cyan-900 rounded-xl p-4 text-white shadow-inner">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Narración</span>
+                            <div id="equalizer" class="equalizer opacity-40">
+                                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-3 justify-center mb-4">
+                            <button onclick="assistant.play()" class="flex-1 bg-cyan-500 hover:bg-cyan-400 text-white py-2 rounded-lg transition shadow flex justify-center items-center gap-2 font-medium text-sm">
+                                <i data-lucide="play" class="w-4 h-4"></i> Leer
+                            </button>
+                            <button onclick="assistant.stop()" class="w-10 bg-red-500 hover:bg-red-400 text-white rounded-lg transition shadow flex justify-center items-center">
+                                <i data-lucide="square" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <select id="voice-select" class="w-full text-xs bg-cyan-800 text-cyan-100 border border-cyan-700 rounded p-2 outline-none focus:ring-1 focus:ring-cyan-400">
+                            <option>Cargando voces...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-6 flex-1 overflow-y-auto">
+                    <div class="bg-cyan-50 border border-cyan-200 rounded p-3 text-sm text-cyan-900 mb-4">
+                        <strong class="block mb-1 flex items-center gap-1"><i data-lucide="info" class="w-3 h-3"></i> Nota:</strong>
+                        Activa el audio para escuchar el análisis basado en el artículo de Crespo Obaco & Benavides Bailón.
+                    </div>
+                    <p class="text-xs text-gray-400 text-center mt-auto">
+                        Motor TTS: Web Speech API<br>
+                        Status: <span id="tts-status" class="text-green-600 font-bold">Ready</span>
+                    </p>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT AREA (Cyan/Gray Theme) -->
+            <main id="main-viewport" class="flex-1 overflow-y-auto custom-scroll bg-gray-50 relative p-4 md:p-8 lg:p-12">
+                
+                <!-- MOBILE ASSISTANT TOGGLE -->
+                <div class="md:hidden mb-6 bg-white p-4 rounded-lg shadow border border-gray-200 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-cyan-100 overflow-hidden">
+                            <img src="https://i.ibb.co/4ny1SVQ7/asistente.png" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">Asistente Virtual</p>
+                            <p class="text-xs text-gray-500">Guía IA</p>
+                        </div>
+                    </div>
+                    <button onclick="assistant.play()" class="bg-cyan-600 text-white p-2 rounded-full">
+                        <i data-lucide="play" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- SECCIÓN: INICIO -->
+                <section id="inicio" class="view-section fade-in max-w-4xl mx-auto">
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                        <h1 class="text-4xl font-bold text-cyan-900 mb-6 tracking-tight">IA en el Aula: ¿Aliado o Amenaza?</h1>
+                        
+                        <p class="text-lg text-gray-700 leading-relaxed mb-6">
+                            La integración de la Inteligencia Artificial (IA) y los <strong>Asistentes Virtuales</strong> en la educación está transformando radicalmente el proceso de enseñanza-aprendizaje. Como destaca la investigación de Crespo Obaco y Benavides Bailón (2024), estamos ante herramientas capaces de personalizar la educación a niveles inéditos, pero que también plantean serios dilemas sobre la <strong>integridad académica</strong> y la <strong>dependencia tecnológica</strong>.
+                        </p>
+
+                        <!-- Párrafos enriquecidos -->
+                        <div class="bg-gray-50 p-6 rounded-lg mb-6 text-gray-700 border-l-4 border-cyan-300">
+                             <p class="mb-4">
+                                En este contexto, la investigación revela que la implementación de asistentes virtuales no es uniforme ni exenta de fricciones. Si bien el objetivo inicial es optimizar el acceso a la información y facilitar tareas administrativas y pedagógicas, la realidad en las aulas muestra una brecha significativa entre el potencial tecnológico y la preparación ética de los estudiantes. El auge de herramientas generativas ha puesto en jaque los métodos tradicionales de evaluación, obligando a las instituciones a replantear qué significa "aprender" en la era digital.
+                            </p>
+                            <p>
+                                Además, el estudio subraya que el impacto de estas tecnologías trasciende la mera comodidad. Se observa un cambio en la dinámica cognitiva de los estudiantes: la facilidad para obtener respuestas inmediatas puede erosionar la paciencia y la profundidad necesarias para el pensamiento crítico. Por ello, el módulo no solo aborda el "cómo" usar estas herramientas, sino el "para qué" y el "bajo qué condiciones", buscando un equilibrio donde la tecnología sirva como andamio cognitivo y no como sustituto del esfuerzo intelectual.
+                            </p>
+                        </div>
+                        
+                        <div class="bg-cyan-50 p-6 rounded-lg border-l-4 border-cyan-600 mb-6">
+                            <h3 class="font-bold text-cyan-900 mb-2 flex items-center gap-2">
+                                <i data-lucide="target" class="w-5 h-5"></i> Objetivo del Módulo
+                            </h3>
+                            <p class="text-gray-700 text-sm">
+                                Analizar críticamente cómo herramientas como ChatGPT y asistentes de voz influyen en la generación de contenido original, la accesibilidad y la equidad educativa, identificando estrategias para una implementación ética.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border hover:border-cyan-400 transition cursor-pointer group" onclick="router.navigate('contexto')">
+                            <div class="flex items-center gap-4 mb-3">
+                                <div class="bg-indigo-100 p-3 rounded-lg text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white transition">
+                                    <i data-lucide="cpu" class="w-6 h-6"></i>
+                                </div>
+                                <h3 class="font-bold text-gray-800 text-lg">Evolución Tecnológica</h3>
+                            </div>
+                            <p class="text-gray-600 text-sm">Desde chatbots básicos hasta IA generativa capaz de razonar y crear contenido complejo.</p>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl shadow-sm border hover:border-cyan-400 transition cursor-pointer group" onclick="router.navigate('analisis')">
+                            <div class="flex items-center gap-4 mb-3">
+                                <div class="bg-emerald-100 p-3 rounded-lg text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition">
+                                    <i data-lucide="scale" class="w-6 h-6"></i>
+                                </div>
+                                <h3 class="font-bold text-gray-800 text-lg">La Balanza Educativa</h3>
+                            </div>
+                            <p class="text-gray-600 text-sm">Explora la tensión entre la personalización del aprendizaje y el riesgo de plagio.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: CONTEXTO -->
+                <section id="contexto" class="view-section hidden max-w-5xl mx-auto fade-in">
+                    <div class="text-center mb-10">
+                        <h2 class="text-3xl font-bold text-cyan-900">La Nueva Era de los Asistentes Virtuales</h2>
+                        <p class="text-gray-600 mt-2 max-w-2xl mx-auto">Más que simples buscadores, son tutores inteligentes disponibles 24/7.</p>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-10">
+                        <!-- Definición -->
+                        <article class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 flex flex-col">
+                            <div class="bg-indigo-600 px-6 py-4 flex justify-between items-center">
+                                <h3 class="text-white font-bold text-xl flex items-center gap-2"><i data-lucide="bot" class="w-6 h-6"></i> Evolución y Tipología</h3>
+                            </div>
+                            <div class="p-8 flex-1">
+                                <p class="mb-4 text-gray-700 text-justify">
+                                    Los asistentes virtuales han evolucionado desde sistemas básicos basados en reglas fijas hasta complejas redes neuronales impulsadas por el Procesamiento de Lenguaje Natural (PLN). Inicialmente, herramientas como los chatbots de servicio al cliente solo podían responder a palabras clave específicas. Hoy en día, asistentes como Alexa, Siri o modelos de lenguaje como GPT-4 son capaces de comprender matices, contexto e ironía, permitiendo una interacción mucho más fluida y humana.
+                                </p>
+                                <ul class="space-y-3 mt-4">
+                                    <li class="flex items-start gap-3">
+                                        <div class="bg-indigo-100 p-1 rounded text-indigo-700 mt-1"><i data-lucide="mic" class="w-4 h-4"></i></div>
+                                        <p class="text-sm text-gray-600"><strong>Interacción Multimodal:</strong> Voz y texto, facilitando la inclusión.</p>
+                                    </li>
+                                </ul>
+                            </div>
+                        </article>
+
+                        <!-- Impacto Actual -->
+                        <article class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 flex flex-col">
+                            <div class="bg-cyan-600 px-6 py-4 flex justify-between items-center">
+                                <h3 class="text-white font-bold text-xl flex items-center gap-2"><i data-lucide="globe" class="w-6 h-6"></i> Adopción Global y Retos</h3>
+                            </div>
+                            <div class="p-8 flex-1">
+                                <p class="mb-4 text-gray-700 text-justify">
+                                    El informe de la UNESCO (2023) resalta una adopción acelerada pero desigual de estas tecnologías en la educación superior. Mientras que en países desarrollados los asistentes virtuales ya se integran en plataformas LMS (Learning Management Systems) para predecir el riesgo de deserción escolar, en regiones como Latinoamérica el acceso sigue limitado por la brecha digital.
+                                </p>
+                                <div class="bg-cyan-50 p-4 rounded border-l-4 border-cyan-400">
+                                    <strong class="text-cyan-800 text-sm">Dato Clave:</strong>
+                                    <p class="text-sm text-cyan-900 mt-1">
+                                        La capacidad de procesar lenguaje natural permite a estos asistentes "entender" el contexto del estudiante, ofreciendo respuestas adaptadas a su nivel de comprensión.
+                                    </p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: MAPA CONCEPTUAL -->
+                <section id="mapa" class="view-section hidden max-w-6xl mx-auto fade-in">
+                    <h2 class="text-3xl font-bold text-cyan-900 mb-4">Mapa de Impacto Educativo</h2>
+                    
+                    <!-- Párrafos enriquecidos para Mapa -->
+                    <div class="mb-8 bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+                        <p class="text-gray-700 mb-4 leading-relaxed">
+                            Este mapa conceptual visualiza la dualidad inherente a la implementación de asistentes virtuales en el ecosistema educativo. En la rama izquierda (verde), observamos los vectores de transformación positiva: la <strong>personalización</strong>, que rompe el modelo industrial de "talla única" en la educación; la <strong>inclusión</strong>, que democratiza el acceso mediante interfaces de voz; y la <strong>optimización</strong>, que libera recursos humanos para tareas de mayor valor pedagógico. Estos nodos representan el ideal tecno-pedagógico al que aspiramos.
+                        </p>
+                        <p class="text-gray-700 leading-relaxed">
+                            En contraposición, la rama derecha (roja) expone las fricciones y riesgos latentes que identifica el estudio. La <strong>integridad académica</strong> aparece como el desafío más urgente, dada la capacidad de la IA para generar textos indetectables. Sin embargo, nodos como la <strong>dependencia cognitiva</strong> y las <strong>alucinaciones</strong> (errores facticos presentados con confianza) son quizás más peligrosos a largo plazo, pues afectan la estructura misma del pensamiento crítico del estudiante. Comprender este mapa es vital para diseñar estrategias de mitigación.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-100 p-8 lg:p-12 rounded-2xl overflow-x-auto shadow-inner border border-slate-200">
+                        <div class="map-grid min-w-[700px] mx-auto">
+                            <!-- Conectores visuales -->
+                            <div class="connector top-[60px] left-1/2 -translate-x-1/2 w-1 h-16 bg-slate-400"></div>
+                            <div class="connector top-[120px] left-[25%] right-[25%] h-1 bg-slate-400"></div>
+                            <div class="connector top-[120px] left-[25%] w-1 h-10 bg-slate-400"></div>
+                            <div class="connector top-[120px] right-[25%] w-1 h-10 bg-slate-400"></div>
+
+                            <!-- Nodo Principal -->
+                            <div class="col-span-2 flex justify-center z-10">
+                                <div class="bg-cyan-900 text-white px-10 py-5 rounded-xl shadow-xl text-center border-4 border-cyan-400 relative">
+                                    <div class="font-bold text-2xl">Asistentes Virtuales en Educación</div>
+                                    <span class="text-cyan-200 text-xs uppercase tracking-widest">Tecnología Disruptiva</span>
+                                </div>
+                            </div>
+
+                            <!-- Rama Izquierda: Beneficios -->
+                            <div class="flex flex-col items-center mt-16 z-10 px-4">
+                                <div class="bg-emerald-600 text-white p-5 rounded-xl shadow-lg text-center w-full max-w-xs border-b-4 border-emerald-800">
+                                    <div class="font-bold text-lg">Beneficios Potenciales</div>
+                                    <div class="text-emerald-100 text-sm mt-1">Oportunidades</div>
+                                </div>
+                                <!-- Hijos -->
+                                <div class="mt-6 space-y-3 w-full max-w-xs">
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-emerald-400 text-sm text-gray-700">
+                                        <strong>Personalización:</strong> Adaptación de contenidos al ritmo del alumno.
+                                    </div>
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-emerald-400 text-sm text-gray-700">
+                                        <strong>Accesibilidad:</strong> Inclusión para discapacidades (lectura TTS).
+                                    </div>
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-emerald-400 text-sm text-gray-700">
+                                        <strong>Optimización:</strong> Automatización de tareas repetitivas.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Rama Derecha: Desafíos -->
+                            <div class="flex flex-col items-center mt-16 z-10 px-4">
+                                <div class="bg-red-600 text-white p-5 rounded-xl shadow-lg text-center w-full max-w-xs border-b-4 border-red-800">
+                                    <div class="font-bold text-lg">Desafíos Críticos</div>
+                                    <div class="text-red-100 text-sm mt-1">Riesgos</div>
+                                </div>
+                                <!-- Hijos -->
+                                <div class="mt-6 grid grid-cols-1 gap-3 w-full max-w-xs">
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-red-400 text-sm text-gray-700">
+                                        <strong>Integridad Académica:</strong> Plagio y autoría difusa.
+                                    </div>
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-red-400 text-sm text-gray-700">
+                                        <strong>Dependencia:</strong> Pérdida de pensamiento crítico.
+                                    </div>
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-red-400 text-sm text-gray-700">
+                                        <strong>Brecha Digital:</strong> Acceso desigual a la tecnología premium.
+                                    </div>
+                                    <div class="bg-white p-3 rounded shadow border-l-4 border-red-400 text-sm text-gray-700">
+                                        <strong>Alucinaciones:</strong> Generación de información falsa.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: ANÁLISIS (BENEFICIOS VS DESAFÍOS) -->
+                <section id="analisis" class="view-section hidden max-w-5xl mx-auto fade-in">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold text-cyan-900 mb-4">Análisis Detallado</h2>
+                        
+                        <!-- Párrafos enriquecidos para Análisis -->
+                        <div class="mb-6 space-y-4 text-gray-700">
+                            <p>
+                                Profundizando en los <strong>beneficios</strong>, el artículo destaca que la personalización va más allá de recomendar lecturas. Los algoritmos modernos pueden detectar el estado emocional del estudiante a través de su patrón de escritura o voz, ajustando no solo el contenido sino el tono de la respuesta para maximizar la motivación. Esto es crucial en la educación a distancia, donde la sensación de aislamiento es una de las principales causas de deserción. Además, la retroalimentación inmediata permite corregir conceptos erróneos al instante, impidiendo que se fosilicen en la memoria del estudiante.
+                            </p>
+                            <p>
+                                En la contraparte de los <strong>desafíos</strong>, la preocupación central no es solo el plagio, sino la pérdida de la agencia intelectual. Si un estudiante delega la estructuración de un ensayo o la resolución de un problema lógico a la IA, se salta el proceso neuronal de "lucha productiva" que consolida el aprendizaje. Asimismo, el estudio advierte sobre la "caja negra" de estos algoritmos: los sesgos inherentes en los datos de entrenamiento pueden perpetuar estereotipos o desinformación histórica, y si el estudiante carece de criterio propio (alfabetización crítica), aceptará estas distorsiones como verdades absolutas.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <!-- Columna Verde: Ventajas -->
+                        <div class="space-y-6">
+                            <h3 class="text-xl font-bold text-emerald-700 border-b-2 border-emerald-200 pb-2">Ventajas Clave</h3>
+                            
+                            <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-emerald-500">
+                                <h4 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i> Personalización del Aprendizaje</h4>
+                                <p class="text-sm text-gray-600 mt-2">Los asistentes pueden identificar las brechas de conocimiento de un estudiante específico y sugerir recursos de refuerzo, actuando como un tutor particular escalable.</p>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-emerald-500">
+                                <h4 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-emerald-600"></i> Feedback Inmediato</h4>
+                                <p class="text-sm text-gray-600 mt-2">A diferencia de un profesor que tarda días en corregir, la IA ofrece retroalimentación instantánea, permitiendo al alumno corregir errores en tiempo real.</p>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-emerald-500">
+                                <h4 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="accessibility" class="w-4 h-4 text-emerald-600"></i> Inclusión</h4>
+                                <p class="text-sm text-gray-600 mt-2">Tecnologías de voz a texto y viceversa eliminan barreras para estudiantes con discapacidad visual o motora.</p>
+                            </div>
+                        </div>
+
+                        <!-- Columna Roja: Riesgos -->
+                        <div class="space-y-6">
+                            <h3 class="text-xl font-bold text-red-700 border-b-2 border-red-200 pb-2">Riesgos a Mitigar</h3>
+                            
+                            <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500">
+                                <h4 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i> Dependencia Cognitiva</h4>
+                                <p class="text-sm text-gray-600 mt-2">Si el estudiante usa la IA para "pensar por él" en lugar de "pensar con él", se atrofia el desarrollo del pensamiento crítico y la resolución de problemas.</p>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500">
+                                <h4 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="file-x" class="w-4 h-4 text-red-600"></i> Integridad y Plagio</h4>
+                                <p class="text-sm text-gray-600 mt-2">La facilidad para generar ensayos completos amenaza la evaluación tradicional. Surge la necesidad de redefinir qué evaluamos: ¿el producto final o el proceso?</p>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500">
+                                <h4 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="eye-off" class="w-4 h-4 text-red-600"></i> Privacidad de Datos</h4>
+                                <p class="text-sm text-gray-600 mt-2">El uso de estas plataformas implica compartir datos sensibles de los estudiantes con corporaciones, planteando serias dudas éticas.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: TEST -->
+                <section id="test" class="view-section hidden max-w-3xl mx-auto fade-in">
+                    <div class="bg-white p-8 rounded-2xl shadow-xl border-t-8 border-cyan-600">
+                        <div class="text-center mb-8">
+                            <h2 class="text-3xl font-bold text-cyan-900">Validación de Conocimientos</h2>
+                            
+                            <!-- Párrafos enriquecidos para Test -->
+                            <div class="text-left bg-gray-50 p-6 rounded-lg my-6 text-gray-700 text-sm">
+                                <p class="mb-3">
+                                    Esta evaluación no busca medir tu capacidad de memorización, sino tu comprensión de los matices éticos y prácticos presentados en el estudio. La investigación sugiere que el verdadero dominio de esta temática implica la capacidad de discernir cuándo el uso de un asistente virtual potencia el aprendizaje y cuándo lo socava.
+                                </p>
+                                <p>
+                                    A continuación, te enfrentarás a preguntas que requieren diferenciar entre mitos comunes y realidades fundamentadas sobre la Inteligencia Artificial en el aula. Reflexiona sobre conceptos clave como "alucinación algorítmica", "dependencia cognitiva" y "brecha de acceso" antes de seleccionar tu respuesta. El objetivo es reforzar una postura crítica frente a la tecnología.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="quiz-container" class="space-y-6">
+                            <!-- Inyectado por JS -->
+                        </div>
+                        
+                        <div id="quiz-feedback" class="hidden mt-6 p-5 rounded-lg border-l-4 transition-all duration-300"></div>
+                        
+                        <div class="mt-8 flex justify-between items-center border-t pt-6">
+                            <span id="quiz-progress" class="text-cyan-800 font-mono font-bold">Progreso: 0%</span>
+                            <button onclick="quiz.next()" id="btn-next-question" class="bg-cyan-700 text-white px-8 py-3 rounded-lg hover:bg-cyan-600 transition shadow-lg font-bold flex items-center gap-2">
+                                Siguiente <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: REFLEXIÓN ÉTICA -->
+                <section id="reflexion" class="view-section hidden max-w-4xl mx-auto fade-in text-center">
+                    <div class="w-24 h-24 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-8 text-cyan-700 shadow-inner">
+                        <i data-lucide="lightbulb" class="w-12 h-12"></i>
+                    </div>
+                    
+                    <h2 class="text-4xl font-bold text-cyan-900 mb-6">Hacia una Implementación Ética</h2>
+                    
+                    <!-- Párrafos enriquecidos para Reflexión -->
+                    <div class="bg-white p-8 rounded-xl shadow-lg text-left mb-8 border border-gray-100 relative">
+                        <span class="absolute top-4 right-4 text-6xl text-gray-100 font-serif">"</span>
+                        <p class="text-xl text-gray-700 leading-relaxed italic mb-6 font-serif relative z-10 text-center">
+                            "La tecnología debe ser un puente hacia el conocimiento, no un reemplazo del pensamiento humano."
+                        </p>
+                        <hr class="border-gray-100 my-6">
+                        
+                        <div class="mb-6 space-y-4 text-gray-700">
+                             <p>
+                                La conclusión fundamental de Crespo Obaco y Benavides Bailón es que la prohibición de los asistentes virtuales es una estrategia fútil y contraproducente. En su lugar, proponen un marco de <strong>integridad académica renovada</strong>, donde las instituciones educativas desarrollen políticas claras que definan qué constituye un uso legítimo de la IA (como herramienta de lluvia de ideas o revisión) y qué constituye fraude (generación total de texto). La ética digital debe convertirse en una competencia transversal del currículo, tan importante como la lectura o las matemáticas.
+                            </p>
+                            <p>
+                                Finalmente, se hace un llamado a revalorizar el rol del docente humano. Lejos de volverse obsoletos, los educadores son más necesarios que nunca para guiar a los estudiantes en la navegación de este mar de información sintética, enseñándoles a verificar fuentes, cuestionar sesgos y construir argumentos originales. La tecnología puede democratizar el acceso a los datos, pero solo la interacción humana y la reflexión ética pueden transformar esos datos en verdadera sabiduría.
+                            </p>
+                        </div>
+                        
+                        <h4 class="font-bold text-cyan-800 mb-3">Recomendaciones Finales</h4>
+                        <ul class="list-disc pl-6 text-gray-700 space-y-2">
+                            <li>Fomentar evaluaciones orales o presenciales para verificar la autenticidad del aprendizaje.</li>
+                            <li>Usar la IA en clase de forma transparente para analizar sus respuestas y detectar sus "alucinaciones".</li>
+                            <li>Garantizar que el acceso a herramientas premium no genere una segregación en el aula.</li>
+                        </ul>
+                    </div>
+
+                    <div class="flex justify-center gap-4">
+                        <button onclick="router.navigate('inicio')" class="px-6 py-3 rounded-lg border-2 border-cyan-700 text-cyan-700 font-bold hover:bg-cyan-50 transition">
+                            Reiniciar Módulo
+                        </button>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        // Inicializar Iconos Lucide
+        lucide.createIcons();
+
+        // --- GUIONES DEL ASISTENTE (NEUTRAL - GOOGLE VOICES) ---
+        const contentData = {
+            'inicio': "Bienvenidos. Hoy analizaremos un tema crucial: los asistentes virtuales en el aprendizaje. Basándonos en la investigación de Crespo y Benavides, exploraremos cómo estas herramientas, como ChatGPT, ofrecen increíbles oportunidades de personalización, pero también grandes riesgos de dependencia y plagio. Comencemos explorando el contexto.",
+            
+            'contexto': "Los asistentes virtuales han evolucionado drásticamente. Ya no son solo sistemas de preguntas y respuestas simples. Gracias al procesamiento de lenguaje natural, ahora pueden mantener conversaciones complejas y adaptar sus respuestas al nivel del estudiante. Esto representa una revolución en la accesibilidad y la disponibilidad del conocimiento 24/7.",
+            
+            'mapa': "Observa este mapa conceptual. A tu izquierda, los beneficios: personalización, inclusión y eficiencia. A tu derecha, los desafíos críticos: integridad académica, dependencia cognitiva y brechas digitales. Para una implementación exitosa, debemos equilibrar esta balanza, maximizando los beneficios mientras gestionamos activamente los riesgos.",
+            
+            'analisis': "Profundicemos. Por un lado, la personalización permite que cada alumno aprenda a su ritmo, algo difícil en clases masivas. Sin embargo, el riesgo de 'alucinaciones' (cuando la IA inventa datos) y la falta de pensamiento crítico son peligros reales. La clave no es prohibir, sino supervisar y enseñar un uso ético.",
+            
+            'test': "Es hora de validar lo aprendido. Te presentaré situaciones basadas en los dilemas reales del uso de IA en educación. Recuerda: no busques la respuesta fácil, piensa en las implicaciones a largo plazo para el aprendizaje del estudiante.",
+            
+            'reflexion': "Para concluir, recordemos que la tecnología es una herramienta, no el maestro. La ética debe guiar su uso. Debemos garantizar que la IA sirva para potenciar la capacidad humana, no para atrofiarla. Gracias por acompañarme en este análisis."
+        };
+
+        // --- MOTOR TTS (Text-to-Speech - Google Priority) ---
+        const assistant = {
+            synth: window.speechSynthesis,
+            voiceSelect: document.getElementById('voice-select'),
+            avatar: document.getElementById('avatar-container'),
+            equalizer: document.getElementById('equalizer'),
+            statusDisplay: document.getElementById('tts-status'),
+            speaking: false,
+
+            init() {
+                this.populateVoices();
+                if (speechSynthesis.onvoiceschanged !== undefined) {
+                    speechSynthesis.onvoiceschanged = this.populateVoices;
+                }
+            },
+
+            populateVoices() {
+                const voices = assistant.synth.getVoices().filter(v => v.lang.startsWith('es'));
+                const select = assistant.voiceSelect;
+                select.innerHTML = '';
+                
+                // Prioridad Estricta: Google > Microsoft > Resto
+                voices.sort((a, b) => {
+                    const aName = a.name.toLowerCase();
+                    const bName = b.name.toLowerCase();
+                    if (aName.includes('google') && !bName.includes('google')) return -1;
+                    if (!aName.includes('google') && bName.includes('google')) return 1;
+                    return 0;
+                });
+
+                if(voices.length === 0) {
+                    const option = document.createElement('option');
+                    option.textContent = "Sin voces detectadas";
+                    select.appendChild(option);
+                    return;
+                }
+
+                // DEJAR SOLO LAS 2 PRIMERAS (Google)
+                const limitedVoices = voices.slice(0, 2);
+
+                limitedVoices.forEach((voice, index) => {
+                    const option = document.createElement('option');
+                    option.textContent = `${voice.name.slice(0, 35)}...`; // Truncar nombre largo
+                    option.value = index;
+                    
+                    // Auto-selección inteligente: Preferir Google Español
+                    if (voice.name.toLowerCase().includes('google') && (voice.lang === 'es-ES' || voice.lang === 'es-419')) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            },
+
+            speak(text) {
+                if (this.synth.speaking) this.synth.cancel();
+                if (text !== "") {
+                    const voices = this.synth.getVoices().filter(v => v.lang.startsWith('es'));
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 1.0; 
+                    
+                    // Re-ordenar para asegurar coincidencia con el índice del select visual
+                    // (Importante: getVoices() puede cambiar orden si no se filtra igual)
+                    
+                    // Nota: Usamos el select visual para determinar la voz elegida por el usuario o por defecto
+                    const selectedIndex = this.voiceSelect.selectedIndex;
+                    if (voices.length > 0 && selectedIndex >= 0) {
+                        // Mapear el indice del select al array filtrado 'voices'
+                        // (Asumiendo que el orden de carga en el select coincide con el filtrado y ordenado)
+                        
+                        // Re-aplicar el sort para garantizar que 'voices[i]' coincide con 'option[i]'
+                        voices.sort((a, b) => {
+                            const aName = a.name.toLowerCase();
+                            const bName = b.name.toLowerCase();
+                            if (aName.includes('google') && !bName.includes('google')) return -1;
+                            if (!aName.includes('google') && bName.includes('google')) return 1;
+                            return 0;
+                        });
+                        
+                        utterance.voice = voices[selectedIndex];
+                    }
+
+                    utterance.onstart = () => {
+                        this.avatar.classList.add('speaking');
+                        this.equalizer.classList.add('speaking');
+                        this.equalizer.classList.remove('opacity-40');
+                        this.statusDisplay.textContent = "Hablando...";
+                        this.speaking = true;
+                    };
+
+                    utterance.onend = () => { this.stopVisuals(); };
+                    utterance.onerror = () => { this.stopVisuals(); };
+                    this.synth.speak(utterance);
+                }
+            },
+
+            play() {
+                const sectionId = router.currentSection;
+                const text = contentData[sectionId];
+                this.speak(text);
+            },
+
+            stop() {
+                this.synth.cancel();
+                this.stopVisuals();
+            },
+
+            stopVisuals() {
+                this.avatar.classList.remove('speaking');
+                this.equalizer.classList.remove('speaking');
+                this.equalizer.classList.add('opacity-40');
+                this.statusDisplay.textContent = "Ready";
+                this.speaking = false;
+            }
+        };
+
+        // --- ENRUTADOR ---
+        const router = {
+            currentSection: 'inicio',
+            navigate(sectionId) {
+                assistant.stop();
+                this.currentSection = sectionId;
+                document.querySelectorAll('.view-section').forEach(el => {
+                    el.classList.add('hidden');
+                    el.classList.remove('fade-in');
+                });
+                const target = document.getElementById(sectionId);
+                target.classList.remove('hidden');
+                void target.offsetWidth; 
+                target.classList.add('fade-in');
+                document.querySelectorAll('.nav-link').forEach(btn => {
+                    btn.classList.remove('active');
+                    if(btn.onclick.toString().includes(sectionId)) btn.classList.add('active');
+                });
+                document.getElementById('main-viewport').scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        };
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // --- QUIZ (Cyan Theme Logic) ---
+        const quiz = {
+            questions: [
+                {
+                    q: "¿Cuál es uno de los principales riesgos éticos del uso de asistentes virtuales mencionado en el texto?",
+                    options: [
+                        "El alto costo de la electricidad.",
+                        "La dependencia cognitiva y la falta de pensamiento crítico.",
+                        "Que los robots reemplacen físicamente a los profesores."
+                    ],
+                    a: 1,
+                    feedbackCorrect: "Correcto. Si el estudiante delega el proceso de pensamiento a la IA, pierde la capacidad de análisis y resolución de problemas.",
+                    feedbackWrong: "Incorrecto. Aunque la tecnología cuesta dinero, el texto enfatiza el impacto en las habilidades cognitivas del estudiante (pensamiento crítico)."
+                },
+                {
+                    q: "¿Cómo contribuyen los asistentes virtuales a la inclusión educativa?",
+                    options: [
+                        "Haciendo la tarea por los estudiantes.",
+                        "A través de herramientas de accesibilidad como lectura de texto (TTS) y comandos de voz.",
+                        "Eliminando la necesidad de estudiar."
+                    ],
+                    a: 1,
+                    feedbackCorrect: "Exacto. Las interfaces de voz y lectura permiten que estudiantes con discapacidades visuales o motoras accedan al contenido en igualdad de condiciones.",
+                    feedbackWrong: "No es correcto. El objetivo de la inclusión es eliminar barreras de acceso, no eliminar el esfuerzo del aprendizaje."
+                },
+                {
+                    q: "¿Qué se entiende por 'alucinación' en el contexto de la Inteligencia Artificial?",
+                    options: [
+                        "Cuando la IA se infecta con un virus.",
+                        "Cuando la IA genera información falsa o inventada presentándola como verdadera.",
+                        "Cuando la pantalla parpadea."
+                    ],
+                    a: 1,
+                    feedbackCorrect: "Muy bien. Es un riesgo crítico: los estudiantes pueden tomar como ciertos datos históricos o científicos que la IA ha inventado por error.",
+                    feedbackWrong: "Incorrecto. En IA, alucinación se refiere a la generación de contenido plausible pero factualmente falso."
+                }
+            ],
+            index: 0,
+            
+            init() { this.render(); },
+
+            render() {
+                const container = document.getElementById('quiz-container');
+                const feedbackEl = document.getElementById('quiz-feedback');
+                feedbackEl.classList.add('hidden');
+                feedbackEl.className = "hidden mt-6 p-5 rounded-lg border-l-4 transition-all duration-300";
+
+                if (this.index >= this.questions.length) { this.showResults(); return; }
+
+                const qData = this.questions[this.index];
+                let html = `
+                    <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                        <span class="text-xs font-bold text-cyan-600 uppercase tracking-wide mb-2 block">Pregunta ${this.index + 1}</span>
+                        <h3 class="font-bold text-xl text-gray-800 mb-6">${qData.q}</h3>
+                        <div class="space-y-3">`;
+                
+                qData.options.forEach((opt, i) => {
+                    html += `
+                        <button onclick="quiz.check(${i}, this)" class="quiz-opt-btn w-full text-left p-4 bg-white border-2 border-transparent rounded-lg shadow-sm hover:border-cyan-300 hover:bg-cyan-50 transition duration-200 flex items-center gap-3 group">
+                            <div class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center text-xs group-hover:border-cyan-500 text-gray-400 font-bold">${String.fromCharCode(65 + i)}</div>
+                            <span class="text-gray-700 font-medium">${opt}</span>
+                        </button>`;
+                });
+                html += `</div></div>`;
+                container.innerHTML = html;
+                document.getElementById('quiz-progress').innerText = `Progreso: ${Math.round((this.index / this.questions.length) * 100)}%`;
+            },
+
+            check(selectedIndex, btnElement) {
+                const allBtns = document.querySelectorAll('.quiz-opt-btn');
+                allBtns.forEach(b => b.disabled = true);
+                const correctIndex = this.questions[this.index].a;
+                const feedbackEl = document.getElementById('quiz-feedback');
+                feedbackEl.classList.remove('hidden');
+                
+                if (selectedIndex === correctIndex) {
+                    btnElement.classList.add('border-green-500', 'bg-green-50');
+                    btnElement.querySelector('div').classList.add('border-green-600', 'text-green-600');
+                    feedbackEl.innerHTML = `<h4 class="font-bold text-green-800">¡Correcto!</h4><p class="text-green-700">${this.questions[this.index].feedbackCorrect}</p>`;
+                    feedbackEl.classList.add('bg-green-50', 'border-green-500');
+                } else {
+                    btnElement.classList.add('border-red-500', 'bg-red-50');
+                    btnElement.querySelector('div').classList.add('border-red-600', 'text-red-600');
+                    allBtns[correctIndex].classList.add('border-green-300', 'bg-green-50/50');
+                    feedbackEl.innerHTML = `<h4 class="font-bold text-red-800">Incorrecto</h4><p class="text-red-700">${this.questions[this.index].feedbackWrong}</p>`;
+                    feedbackEl.classList.add('bg-red-50', 'border-red-500');
+                }
+            },
+
+            next() {
+                if(document.getElementById('quiz-feedback').classList.contains('hidden') && this.index < this.questions.length) return;
+                this.index++;
+                this.render();
+            },
+
+            showResults() {
+                const container = document.getElementById('quiz-container');
+                document.getElementById('btn-next-question').classList.add('hidden');
+                document.getElementById('quiz-progress').innerText = "Progreso: 100%";
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-gradient-to-br from-cyan-50 to-white rounded-xl border border-cyan-100">
+                        <div class="text-cyan-600 mb-6 bg-white w-24 h-24 mx-auto rounded-full flex items-center justify-center shadow-md"><i data-lucide="award" class="w-12 h-12"></i></div>
+                        <h3 class="text-3xl font-bold text-cyan-900 mb-2">¡Evaluación Finalizada!</h3>
+                        <p class="text-gray-600 max-w-lg mx-auto mb-8">Has completado el análisis sobre Asistentes Virtuales.</p>
+                        <button onclick="quiz.reset()" class="bg-cyan-700 text-white px-8 py-3 rounded-lg hover:bg-cyan-800 transition">Reiniciar</button>
+                    </div>`;
+                lucide.createIcons();
+            },
+
+            reset() {
+                this.index = 0;
+                document.getElementById('btn-next-question').classList.remove('hidden');
+                this.render();
+            }
+        };
+
+        window.onload = () => {
+            assistant.init();
+            quiz.init();
+            router.navigate('inicio');
+        };
+    </script>
+</body>
+</html>
